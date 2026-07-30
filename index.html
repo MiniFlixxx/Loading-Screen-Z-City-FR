@@ -93,7 +93,21 @@
         <div class="file" id="file">Connexion au serveur…</div>
     </div>
 
+    <audio id="bgm" src="audio/gta_4.mp3" loop autoplay preload="auto"></audio>
+
 <script>
+/* ===== Musique de fond ===== */
+(function(){
+    var bgm=document.getElementById('bgm');
+    bgm.volume=0.15;                 // volume bas (0.0 - 1.0)
+    var p=bgm.play();
+    // si l'autoplay est bloqué (navigateur classique), démarre au 1er clic/touche
+    if(p&&p.catch){ p.catch(function(){
+        var go=function(){ bgm.play(); document.removeEventListener('click',go); document.removeEventListener('keydown',go); };
+        document.addEventListener('click',go); document.addEventListener('keydown',go);
+    }); }
+})();
+
 /* ===== Slideshow ===== */
 (function(){
     var slides=document.querySelectorAll('.slide'), i=0;
