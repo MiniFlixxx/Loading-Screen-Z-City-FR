@@ -15,22 +15,22 @@
         user-select:none;cursor:default;}
 
     /* ---- SLIDESHOW ---- */
-    #stage{position:fixed;inset:0;background:#000;z-index:1;}
-    .slide{position:absolute;inset:0;background-size:cover;background-position:center;
+    #stage{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;background:#000;z-index:1;}
+    .slide{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;background-size:cover;background-position:center;
         opacity:0;transition:opacity 1.6s ease-in-out;
         transform:scale(1.06);animation:kb 9s ease-in-out infinite alternate;}
     .slide.on{opacity:1;}
     @keyframes kb{from{transform:scale(1.05)}to{transform:scale(1.14)}}
 
     /* voile pour uniformiser + cacher les bords noirs inclinés */
-    #stage::before{content:"";position:absolute;inset:0;z-index:2;
+    #stage::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:2;
         background:radial-gradient(120% 120% at 50% 40%, transparent 55%, rgba(0,0,0,.55) 100%);}
     /* dégradé bas : masque le logo GTA V + le texte russe incrustés */
     #stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:38%;z-index:3;
         background:linear-gradient(to top, #000 0%, rgba(0,0,0,.92) 22%, rgba(0,0,0,.55) 55%, transparent 100%);}
 
     /* ---- UI ---- */
-    #ui{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;
+    #ui{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:5;display:flex;flex-direction:column;
         justify-content:flex-end;padding:0 5.5vw 4.2vh;}
     .row{display:flex;align-items:flex-end;justify-content:space-between;gap:3vw;}
 
@@ -57,7 +57,7 @@
     /* barre fine */
     .bar{position:relative;margin-top:2.2vh;height:.42vh;width:100%;
         background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden;}
-    .bar .fill{position:absolute;inset:0 auto 0 0;width:0%;
+    .bar .fill{position:absolute;top:0;bottom:0;left:0;width:0%;
         background:linear-gradient(90deg,#2164d0,#57a0ff);
         box-shadow:0 0 12px var(--accent);transition:width .35s ease;}
 
