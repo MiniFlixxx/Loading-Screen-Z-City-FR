@@ -16,11 +16,13 @@
 
     /* ---- SLIDESHOW ---- */
     #stage{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;background:#000;z-index:1;}
-    .slide{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;background-size:cover;background-position:center;
-        opacity:0;transition:opacity 1.6s ease-in-out;
-        transform:scale(1.06);animation:kb 9s ease-in-out infinite alternate;}
-    .slide.on{opacity:1;}
-    @keyframes kb{from{transform:scale(1.05)}to{transform:scale(1.14)}}
+    .slide{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;
+        background-size:cover;background-position:center;
+        opacity:0;transform:scale(1.04);
+        transition:opacity 2.2s ease-in-out;
+        will-change:opacity;backface-visibility:hidden;-webkit-backface-visibility:hidden;}
+    .slide.on{opacity:1;animation:kb 9s ease-out forwards;}
+    @keyframes kb{from{transform:scale(1.04)}to{transform:scale(1.11)}}
 
     /* voile pour uniformiser + cacher les bords noirs inclinés */
     #stage::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:2;
@@ -39,8 +41,10 @@
     .brand .z{font-size:6.4vw;font-weight:700;font-style:italic;letter-spacing:.5px;
         text-transform:uppercase;text-shadow:0 4px 18px rgba(0,0,0,.8);}
     .brand .z b{color:var(--accent);}
-    .brand .sub{margin-top:.4vh;font-size:1.35vw;letter-spacing:.55em;
-        text-transform:uppercase;color:#b8c6e2;padding-left:.3vw;}
+    .brand .sub{margin-top:.9vh;font-size:1.25vw;letter-spacing:.04em;
+        color:#c4d0e6;padding-left:.3vw;max-width:42vw;
+        transition:opacity .6s ease;}
+    .brand .sub b{color:var(--accent);font-weight:600;}
 
     /* bloc chargement bas-droite */
     .load{display:flex;align-items:center;gap:1.2vw;padding-bottom:.6vh;}
@@ -79,7 +83,7 @@
         <div class="row">
             <div class="brand">
                 <div class="z">Z<b>CITY</b> FR</div>
-                <div class="sub">Homicide&nbsp;·&nbsp;RP</div>
+                <div class="sub" id="tip">Astuce&nbsp;: bienvenue sur ZCITY&nbsp;FR</div>
             </div>
             <div class="load">
                 <div class="spin"></div>
@@ -93,29 +97,87 @@
         <div class="file" id="file">Connexion au serveur…</div>
     </div>
 
-    <audio id="bgm" src="audio/gta_4.mp3" loop autoplay preload="auto"></audio>
+    <audio id="bgmA" src="audio/gta_4.mp3" preload="auto"></audio>
+    <audio id="bgmB" src="audio/gta_4.mp3" preload="auto"></audio>
 
 <script>
-/* ===== Musique de fond ===== */
+/* ===== Musique de fond — boucle sans coupure (crossfade entre 2 lecteurs) ===== */
 (function(){
-    var bgm=document.getElementById('bgm');
-    bgm.volume=0.15;                 // volume bas (0.0 - 1.0)
-    var p=bgm.play();
-    // si l'autoplay est bloqué (navigateur classique), démarre au 1er clic/touche
-    if(p&&p.catch){ p.catch(function(){
-        var go=function(){ bgm.play(); document.removeEventListener('click',go); document.removeEventListener('keydown',go); };
+    var VOL=0.15;          // volume cible
+    var FADE=2.5;          // durée du fondu (s) à la fin du morceau
+    var A=document.getElementById('bgmA'), B=document.getElementById('bgmB');
+    var cur=A, nxt=B, started=false;
+
+    function fadeTo(el,to,dur){
+        var from=el.volume, t0=performance.now();
+        (function step(now){
+            var k=Math.min(1,(now-t0)/(dur*1000));
+            el.volume=Math.max(0,Math.min(1,from+(to-from)*k));
+            if(k<1) requestAnimationFrame(step);
+        })(performance.now());
+    }
+    function watch(){
+        if(!cur.duration || isNaN(cur.duration)) return;
+        if(cur.currentTime >= cur.duration - FADE){
+            // lance le suivant à 0 et croise les volumes
+            nxt.currentTime=0; nxt.volume=0; nxt.play();
+            fadeTo(cur,0,FADE);
+            fadeTo(nxt,VOL,FADE);
+            var tmp=cur; cur=nxt; nxt=tmp;   // swap
+            // laisse l'ancien finir puis le remet en pause
+            setTimeout(function(){ tmp.pause(); }, FADE*1000+200);
+        }
+    }
+    function start(){
+        if(started) return; started=true;
+        cur.volume=VOL; cur.currentTime=0; cur.play();
+        setInterval(watch,200);
+    }
+    // autoplay ; si bloqué (navigateur), démarre au 1er clic/touche
+    A.volume=VOL;
+    var p=A.play();
+    if(p&&p.then){ p.then(function(){started=true;setInterval(watch,200);}).catch(waitClick); }
+    else { start(); }
+    function waitClick(){
+        var go=function(){ start(); document.removeEventListener('click',go); document.removeEventListener('keydown',go); };
         document.addEventListener('click',go); document.addEventListener('keydown',go);
-    }); }
+    }
 })();
 
-/* ===== Slideshow ===== */
+/* ===== Slideshow (crossfade fluide) ===== */
 (function(){
     var slides=document.querySelectorAll('.slide'), i=0;
     setInterval(function(){
         slides[i].classList.remove('on');
         i=(i+1)%slides.length;
         slides[i].classList.add('on');
-    },7000);
+    },6500);
+})();
+
+/* ===== Tips qui défilent ===== */
+(function(){
+    var tips=[
+        "Un tueur rôde parmi vous… ne fais confiance à personne.",
+        "Reste en groupe : seul, tu es une proie facile.",
+        "Observe les comportements suspects avant d'accuser.",
+        "Le sang-froid sauve des vies. Garde ton calme.",
+        "Chaque partie, un nouveau meurtrier. Sauras-tu le démasquer ?",
+        "Rejoins la commu : <b>discord.gg/xr5CJHnkRG</b>",
+        "Un bon alibi vaut mieux qu'une bonne arme.",
+        "Écoute les bruits… un pas de trop peut trahir le tueur."
+    ];
+    var el=document.getElementById('tip'), i=0;
+    // premier tip aléatoire
+    i=Math.floor(Math.random()*tips.length);
+    el.innerHTML="Astuce : "+tips[i];
+    setInterval(function(){
+        el.style.opacity=0;
+        setTimeout(function(){
+            i=(i+1)%tips.length;
+            el.innerHTML="Astuce : "+tips[i];
+            el.style.opacity=1;
+        },600);
+    },5000);
 })();
 
 /* ===== API de chargement GMOD =====
