@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZCITY FR — Chargement</title>
+<style>
+    :root{
+        --accent:#2164d0;      /* bleu ZCITY */
+        --txt:#f4f4f4;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    html,body{width:100%;height:100%;overflow:hidden;background:#000;
+        font-family:'Oswald','Arial Narrow',Impact,sans-serif;color:var(--txt);
+        user-select:none;cursor:default;}
+
+    /* ---- SLIDESHOW ---- */
+    #stage{position:fixed;inset:0;background:#000;z-index:1;}
+    .slide{position:absolute;inset:0;background-size:cover;background-position:center;
+        opacity:0;transition:opacity 1.6s ease-in-out;
+        transform:scale(1.06);animation:kb 9s ease-in-out infinite alternate;}
+    .slide.on{opacity:1;}
+    @keyframes kb{from{transform:scale(1.05)}to{transform:scale(1.14)}}
+
+    /* voile pour uniformiser + cacher les bords noirs inclinés */
+    #stage::before{content:"";position:absolute;inset:0;z-index:2;
+        background:radial-gradient(120% 120% at 50% 40%, transparent 55%, rgba(0,0,0,.55) 100%);}
+    /* dégradé bas : masque le logo GTA V + le texte russe incrustés */
+    #stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:38%;z-index:3;
+        background:linear-gradient(to top, #000 0%, rgba(0,0,0,.92) 22%, rgba(0,0,0,.55) 55%, transparent 100%);}
+
+    /* ---- UI ---- */
+    #ui{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;
+        justify-content:flex-end;padding:0 5.5vw 4.2vh;}
+    .row{display:flex;align-items:flex-end;justify-content:space-between;gap:3vw;}
+
+    /* marque en bas-gauche */
+    .brand{line-height:.92;}
+    .brand .z{font-size:6.4vw;font-weight:700;font-style:italic;letter-spacing:.5px;
+        text-transform:uppercase;text-shadow:0 4px 18px rgba(0,0,0,.8);}
+    .brand .z b{color:var(--accent);}
+    .brand .sub{margin-top:.4vh;font-size:1.35vw;letter-spacing:.55em;
+        text-transform:uppercase;color:#b8c6e2;padding-left:.3vw;}
+
+    /* bloc chargement bas-droite */
+    .load{display:flex;align-items:center;gap:1.2vw;padding-bottom:.6vh;}
+    .load .lbl{text-align:right;}
+    .load .lbl .t{font-size:1.5vw;letter-spacing:.42em;text-transform:uppercase;color:#cfd8ea;}
+    .load .lbl .p{font-size:4.6vw;font-weight:700;line-height:.9;
+        font-variant-numeric:tabular-nums;text-shadow:0 3px 14px rgba(0,0,0,.7);}
+    .load .lbl .p span{color:var(--accent);}
+    /* spinner façon GTA */
+    .spin{width:3.4vw;height:3.4vw;border:.35vw solid rgba(255,255,255,.22);
+        border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;}
+    @keyframes sp{to{transform:rotate(360deg)}}
+
+    /* barre fine */
+    .bar{position:relative;margin-top:2.2vh;height:.42vh;width:100%;
+        background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden;}
+    .bar .fill{position:absolute;inset:0 auto 0 0;width:0%;
+        background:linear-gradient(90deg,#2164d0,#57a0ff);
+        box-shadow:0 0 12px var(--accent);transition:width .35s ease;}
+
+    /* nom fichier téléchargé (discret) */
+    .file{margin-top:1.1vh;font-size:.95vw;letter-spacing:.06em;color:#8896ac;
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.2em;}
+</style>
+</head>
+<body>
+    <div id="stage">
+        <div class="slide on" style="background-image:url('img/gta1.jpg')"></div>
+        <div class="slide"     style="background-image:url('img/gta2.jpg')"></div>
+        <div class="slide"     style="background-image:url('img/gta3.jpg')"></div>
+        <div class="slide"     style="background-image:url('img/gta4.jpg')"></div>
+        <div class="slide"     style="background-image:url('img/gta5.jpg')"></div>
+    </div>
+
+    <div id="ui">
+        <div class="row">
+            <div class="brand">
+                <div class="z">Z<b>CITY</b> FR</div>
+                <div class="sub">Homicide&nbsp;·&nbsp;RP</div>
+            </div>
+            <div class="load">
+                <div class="spin"></div>
+                <div class="lbl">
+                    <div class="t">Chargement</div>
+                    <div class="p"><i id="pct" style="font-style:normal">0</i><span>%</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="bar"><div class="fill" id="fill"></div></div>
+        <div class="file" id="file">Connexion au serveur…</div>
+    </div>
+
+<script>
+/* ===== Slideshow ===== */
+(function(){
+    var slides=document.querySelectorAll('.slide'), i=0;
+    setInterval(function(){
+        slides[i].classList.remove('on');
+        i=(i+1)%slides.length;
+        slides[i].classList.add('on');
+    },7000);
+})();
+
+/* ===== API de chargement GMOD =====
+   GMod appelle ces fonctions globales pendant la connexion. */
+var _total=0,_needed=0,_shown=0;
+function setPct(p){
+    p=Math.max(0,Math.min(100,Math.round(p)));
+    _shown=p;
+    document.getElementById('pct').textContent=p;
+    document.getElementById('fill').style.width=p+'%';
+}
+function GameDetails(servername,serverurl,mapname,maxplayers,steamid,gamemode){
+    if(mapname) document.getElementById('file').textContent='Map : '+mapname;
+}
+function SetFilesTotal(total){ _total=total||0; if(_total<=0) setPct(100); }
+function SetFilesNeeded(needed){
+    _needed=needed||0;
+    if(_total>0) setPct(((_total-_needed)/_total)*100);
+    if(_needed<=0) setPct(100);
+}
+function DownloadingFile(name){
+    if(name) document.getElementById('file').textContent='Téléchargement : '+name;
+}
+function SetStatusChanged(status){
+    if(status) document.getElementById('file').textContent=status;
+}
+
+/* Remplissage de secours si ouvert hors-jeu (aucun appel GMod reçu) */
+setTimeout(function(){
+    if(_shown===0 && _total===0){
+        var v=0,iv=setInterval(function(){
+            v+=Math.random()*7; if(v>=100){v=100;clearInterval(iv);}
+            setPct(v);
+        },350);
+        document.getElementById('file').textContent='Aperçu hors-jeu';
+    }
+},3000);
+</script>
+</body>
+</html>
