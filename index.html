@@ -97,16 +97,72 @@
         <div class="file" id="file">Connexion au serveur…</div>
     </div>
 
-    <audio id="bgmA" src="audio/gta_4.mp3" preload="auto"></audio>
-    <audio id="bgmB" src="audio/gta_4.mp3" preload="auto"></audio>
+    <style>
+    #mzTop{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:60;
+        display:flex;align-items:center;gap:10px;background:rgba(8,12,20,.72);
+        border:1px solid rgba(90,150,230,.35);padding:7px 14px;border-radius:8px;
+        color:#eaf0f8;font:600 14px/1 Tahoma,Arial,sans-serif;letter-spacing:.6px;
+        box-shadow:0 4px 18px rgba(0,0,0,.45);}
+    #mzName{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .mzEq{display:flex;align-items:flex-end;gap:2px;height:16px;}
+    .mzEq span{width:3px;height:4px;background:#5aa0ff;border-radius:1px;
+        animation:mzb .9s ease-in-out infinite;}
+    .mzEq span:nth-child(2){animation-delay:.15s}
+    .mzEq span:nth-child(3){animation-delay:.3s}
+    .mzEq span:nth-child(4){animation-delay:.45s}
+    @keyframes mzb{0%,100%{height:4px}50%{height:16px}}
+    #mzCtrl{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:60;
+        display:flex;align-items:center;gap:12px;background:rgba(8,12,20,.72);
+        border:1px solid rgba(90,150,230,.35);padding:6px 14px;border-radius:8px;
+        box-shadow:0 4px 18px rgba(0,0,0,.45);}
+    .mzBtn{background:none;border:none;color:#eaf0f8;font-size:15px;cursor:pointer;
+        padding:2px 7px;opacity:.85;line-height:1;}
+    .mzBtn:hover{opacity:1;color:#7db4ff;}
+    #mzVol{width:110px;accent-color:#5aa0ff;cursor:pointer;}
+    </style>
+
+    <div id="mzTop">
+        <div class="mzEq"><span></span><span></span><span></span><span></span></div>
+        <span id="mzName">—</span>
+    </div>
+    <div id="mzCtrl">
+        <button id="mzPrev" class="mzBtn" title="Precedent">&#9664;&#9664;</button>
+        <button id="mzNext" class="mzBtn" title="Suivant">&#9654;&#9654;</button>
+        <input id="mzVol" type="range" min="0" max="0.6" step="0.01" title="Volume">
+    </div>
+
+    <audio id="bgmA" src="audio/t1.mp3" preload="auto"></audio>
+    <audio id="bgmB" src="audio/t1.mp3" preload="auto"></audio>
 
 <script>
 /* ===== Musique de fond — boucle sans coupure (crossfade entre 2 lecteurs) ===== */
 (function(){
-    var VOL=0.15;          // volume cible
-    var FADE=2.5;          // durée du fondu (s) à la fin du morceau
+    var VOL=0.15;          // volume initial
+    var FADE=2.5;          // fondu de fin de morceau (auto)
+    var MFADE=0.35;        // fondu rapide sur skip manuel
+
+    // Playlist : {src, name}. Noms ABREGES (pas de titre complet -> evite le DMCA).
+    var PLAYLIST=[
+        {src:"audio/t1.mp3", name:"GTA IV"},
+        {src:"audio/t2.mp3", name:"CHR"},
+        {src:"audio/t3.mp3", name:"RKK"},
+        {src:"audio/t4.mp3", name:"JPQ"},
+        {src:"audio/t5.mp3", name:"MNL"},
+        {src:"audio/t6.mp3", name:"MIX 1"},
+        {src:"audio/t7.mp3", name:"MIX 2"},
+        {src:"audio/t8.mp3", name:"MIX 3"},
+        {src:"audio/t9.mp3", name:"MIX 4"}
+    ];
+    // ordre melange une fois -> skip avant/arriere coherent ; depart au hasard
+    var order=[]; for(var oi=0; oi<PLAYLIST.length; oi++) order.push(oi);
+    for(var s=order.length-1; s>0; s--){ var r=Math.floor(Math.random()*(s+1)); var t=order[s]; order[s]=order[r]; order[r]=t; }
+    var ptr=Math.floor(Math.random()*order.length);
+
     var A=document.getElementById('bgmA'), B=document.getElementById('bgmB');
     var cur=A, nxt=B, started=false;
+    var nameEl=document.getElementById('mzName');
+    function trackSrc(){ return PLAYLIST[order[ptr]].src; }
+    function updateUI(){ if(nameEl) nameEl.textContent = PLAYLIST[order[ptr]].name; }
 
     function fadeTo(el,to,dur){
         var from=el.volume, t0=performance.now();
@@ -116,31 +172,42 @@
             if(k<1) requestAnimationFrame(step);
         })(performance.now());
     }
+    // change de morceau (ptr deja positionne) avec crossfade
+    function crossfade(dur){
+        nxt.src=trackSrc(); nxt.currentTime=0; nxt.volume=0;
+        var pp=nxt.play(); if(pp&&pp.catch) pp.catch(function(){});
+        fadeTo(cur,0,dur); fadeTo(nxt,VOL,dur);
+        var tmp=cur; cur=nxt; nxt=tmp;
+        setTimeout(function(){ tmp.pause(); }, dur*1000+250);
+        updateUI();
+    }
+    function go(delta,dur){ ptr=(ptr+delta+order.length)%order.length; crossfade(dur); }
+
     function watch(){
         if(!cur.duration || isNaN(cur.duration)) return;
-        if(cur.currentTime >= cur.duration - FADE){
-            // lance le suivant à 0 et croise les volumes
-            nxt.currentTime=0; nxt.volume=0; nxt.play();
-            fadeTo(cur,0,FADE);
-            fadeTo(nxt,VOL,FADE);
-            var tmp=cur; cur=nxt; nxt=tmp;   // swap
-            // laisse l'ancien finir puis le remet en pause
-            setTimeout(function(){ tmp.pause(); }, FADE*1000+200);
-        }
+        if(cur.currentTime >= cur.duration - FADE){ go(1,FADE); }
     }
     function start(){
         if(started) return; started=true;
-        cur.volume=VOL; cur.currentTime=0; cur.play();
-        setInterval(watch,200);
+        cur.src=trackSrc(); cur.volume=VOL; cur.currentTime=0;
+        var pp=cur.play(); if(pp&&pp.catch) pp.catch(function(){});
+        updateUI(); setInterval(watch,200);
     }
-    // autoplay ; si bloqué (navigateur), démarre au 1er clic/touche
-    A.volume=VOL;
+
+    // Commandes : skip precedent/suivant + volume
+    var bPrev=document.getElementById('mzPrev'), bNext=document.getElementById('mzNext'), vol=document.getElementById('mzVol');
+    if(bPrev) bPrev.onclick=function(){ go(-1,MFADE); };
+    if(bNext) bNext.onclick=function(){ go(1,MFADE); };
+    if(vol){ vol.value=VOL; vol.oninput=function(){ VOL=parseFloat(this.value); cur.volume=VOL; }; }
+
+    // autoplay ; si bloque (navigateur), demarre au 1er clic/touche
+    A.volume=VOL; A.src=trackSrc(); updateUI();
     var p=A.play();
-    if(p&&p.then){ p.then(function(){started=true;setInterval(watch,200);}).catch(waitClick); }
+    if(p&&p.then){ p.then(function(){ started=true; setInterval(watch,200); }).catch(waitClick); }
     else { start(); }
     function waitClick(){
-        var go=function(){ start(); document.removeEventListener('click',go); document.removeEventListener('keydown',go); };
-        document.addEventListener('click',go); document.addEventListener('keydown',go);
+        var g=function(){ start(); document.removeEventListener('click',g); document.removeEventListener('keydown',g); };
+        document.addEventListener('click',g); document.addEventListener('keydown',g);
     }
 })();
 
