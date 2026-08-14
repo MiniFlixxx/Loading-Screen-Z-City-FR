@@ -98,7 +98,10 @@
     </div>
 
     <style>
-    #mzTop{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:60;
+    /* [Nyzen] le fond + l'UI de chargement ne captent PAS les clics ; seul le player est interactif */
+    #stage, #ui { pointer-events: none; }
+    #mzTop, #mzCtrl, #mzPrev, #mzNext, #mzVol { pointer-events: auto; }
+    #mzTop{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9999;
         display:flex;align-items:center;gap:10px;background:rgba(8,12,20,.72);
         border:1px solid rgba(90,150,230,.35);padding:7px 14px;border-radius:8px;
         color:#eaf0f8;font:600 14px/1 Tahoma,Arial,sans-serif;letter-spacing:.6px;
@@ -111,7 +114,7 @@
     .mzEq span:nth-child(3){animation-delay:.3s}
     .mzEq span:nth-child(4){animation-delay:.45s}
     @keyframes mzb{0%,100%{height:4px}50%{height:16px}}
-    #mzCtrl{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:60;
+    #mzCtrl{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:9999;
         display:flex;align-items:center;gap:12px;background:rgba(8,12,20,.72);
         border:1px solid rgba(90,150,230,.35);padding:6px 14px;border-radius:8px;
         box-shadow:0 4px 18px rgba(0,0,0,.45);}
